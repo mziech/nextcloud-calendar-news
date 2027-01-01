@@ -61,9 +61,6 @@ class NewsletterService {
             throw new \Exception("Sections are not defined in config: " . json_encode($config));
         }
 
-        $lc = $this->l10n->getLanguageCode();
-        $lcu = strtoupper($lc);
-        setlocale(LC_ALL, $lc, "$lc.utf8", "{$lc}_{$lcu}", "{$lc}_{$lcu}.utf8");
         foreach ($config["sections"] as $section) {
             if ($section["type"] === "heading") {
                 $template->addHeading($section["text"]);
@@ -163,14 +160,14 @@ class NewsletterService {
 
         $placeholders['calendar'] = $item["x-calendar-news"]["calendar"];
         $placeholders['summary'] = $item["SUMMARY"][0];
-        $placeholders['startDate'] = strftime("%A, %d.%m.%Y", $t->getTimestamp());
-        $placeholders['endDate'] = strftime("%A, %d.%m.%Y", $tend->getTimestamp());
-        $tstr = strftime($allDay ? "%A, %d.%m.%Y" : "%A, %d.%m.%Y %R", $t->getTimestamp());
+        $placeholders['startDate'] = $this->formatDate($t);
+        $placeholders['endDate'] = $this->formatDate($tend);
+        $tstr = $this->formatDate($t, !$allDay);
         if ($t->getTimeStamp() != $tend->getTimeStamp()) {
             if ($placeholders['startDate'] != $placeholders['endDate']) {
-                $placeholders['dateTimeRange'] = $tstr . " - " . strftime($allDay ? "%A, %d.%m.%Y" : "%A, %d.%m.%Y %R", $tend->getTimestamp());
+                $placeholders['dateTimeRange'] = $tstr . " - " . $this->formatDate($tend, !$allDay);
             } else {
-                $placeholders['dateTimeRange'] = $tstr . " - " . strftime("%R", $tend->getTimestamp());
+                $placeholders['dateTimeRange'] = $tstr . " - " . $tend->format("H:i");
             }
         } else {
             $placeholders['dateTimeRange'] = $tstr;
@@ -200,6 +197,10 @@ class NewsletterService {
             str_replace("\n", "\n    ", wordwrap($line2 != '' ? rtrim($line1) . ":\n" . $line2 : $line1)),
             false
         );
+    }
+
+    private function formatDate(\DateTimeInterface $t, bool $withTime = false) {
+        return $this->l10n->t($t->format("l")) . $t->format($withTime ? ", d.m.Y H:i" : ", d.m.Y");
     }
 
     private function applyFormat($format, $placeholders) {
